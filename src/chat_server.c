@@ -18,6 +18,7 @@
 #include <string.h>
 #include <signal.h>
 #include <unistd.h>
+#include <inttypes.h>
 #include <sys/socket.h>
 #include <sys/select.h>
 #include <arpa/inet.h>
@@ -111,13 +112,9 @@ main(int argc, char *argv[])
                 /* when maximum client already present */
                 if (client_index >= MAX_CLIENT) {
                     /* generate message content */
-                    strcpy(buffer, "ignoring connection, due to maximum client capacity\n");
+                    sprintf(buffer, "disconnecting %s:%" PRIu16 ", due to maximum connection\n", ip, ntohs(client_addr.sin_port));
                     /* send message to the new client */
                     send_message(buffer, client_fd);
-                    /* generate new message content */
-                    strcpy(buffer, "new connection ignored: ");
-                    strcat(buffer, ip);
-                    strcat(buffer, ", due to maximum connection.\n");
                     /* store the info in log and stdout */
                     fprintf(log, "%s", buffer);
                     fprintf(stdout, "%s", buffer);
@@ -135,10 +132,8 @@ main(int argc, char *argv[])
                     max_fd = client_fd;
                 }
                 /* generate message content */
-                strcpy(buffer, "new connection joined: ");
-                strcat(buffer, ip);
-                strcat(buffer, "\n");
-                /* send message to client, stdout and log */
+                sprintf(buffer, "new connection joined: %s:%" PRIu16 "\n", ip, ntohs(client_addr.sin_port));
+                /* log the message and also send the message to all clients */
                 fprintf(log, "%s", buffer);
                 fprintf(stdout, "%s", buffer);
                 send_message_to_client(buffer, index);
@@ -158,9 +153,7 @@ main(int argc, char *argv[])
                 close(connection[index].fd);
                 connection[index].fd = -1;
                 /* generate message content */
-                strcpy(buffer, "disconnected client: ");
-                strcat(buffer, ip);
-                strcat(buffer, "\n");
+                sprintf(buffer, "disconnected client: %s:%" PRIu16 "\n", ip, ntohs(connection[index].addr.sin_port));
                 /* log the message and also send the message to all clients */
                 fprintf(log, "%s", buffer);
                 fprintf(stdout, "%s", buffer);
